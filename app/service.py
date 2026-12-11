@@ -1,4 +1,4 @@
-from app import deltas, feedback, inventory, journal, observability, policies, release_checks, releases
+from app import deltas, feedback, inventory, journal, observability, policies, release_checks, releases, work
 from app.access import Actor
 from app.db import Store
 from app.domain.contracts import COMMANDS, DEMOS, OTHER_POLICY, POLICY, PROFILE, RECORDS
@@ -75,6 +75,38 @@ class CatalogService:
         actor.require("feedback")
         with self.store.transaction(write=True) as db:
             return feedback.record(db, actor.name, payload)
+
+    def open_work(self, actor, payload):
+        actor.require("work")
+        body = object_value(payload)
+        with self.store.transaction(write=True) as db:
+            summary = work.open_order(db, body.get("order_id"), actor.name)
+            journal.append(db, actor.name, "work-open", summary["roster_generation"],
+                           {"order_id": summary["order_id"], "items": summary["items"]})
+            return summary
+
+    def claim_work(self, actor, payload):
+        actor.require("work")
+        body = object_value(payload)
+        with self.store.transaction(write=True) as db:
+            page = work.claim_page(db, body.get("order_id"), actor.name, body.get("page_token"))
+            journal.append(db, actor.name, "work-claim", page["roster_generation"],
+                           {"order_id": page["order_id"], "page_token": page["page_token"],
+                            "replayed": page["replayed"], "ids": [item["id"] for item in page["items"]]})
+            return page
+
+    def confirm_work(self, actor, payload):
+        actor.require("work")
+        body = object_value(payload)
+        with self.store.transaction(write=True) as db:
+            result = work.confirm(db, body.get("order_id"), body.get("document_id"), actor.name)
+            journal.append(db, actor.name, "work-confirm", None, result)
+            return result
+
+    def handoff_work(self, actor, order_id):
+        actor.require("work")
+        with self.store.transaction() as db:
+            return work.handoff(db, order_id)
 
     def edit(self, actor, action, body, key):
         actor.require("publish" if action in {"publish", "rollback"} else

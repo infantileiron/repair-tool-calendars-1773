@@ -49,6 +49,8 @@ def command_handler(args, service, actor):
         return service.deltas(actor, args.after, args.ceiling, args.limit)
     if command == "audit":
         return {"events": service.events(actor, args.after)}
+    if command == "work-handoff":
+        return service.handoff_work(actor, args.order)
     if command == "measurements":
         return service.measurements(actor, args.generation)
     body = input_file(args.input)
@@ -58,6 +60,12 @@ def command_handler(args, service, actor):
         return service.preview(actor, body)
     if command == "feedback":
         return service.add_feedback(actor, body)
+    if command == "work-open":
+        return service.open_work(actor, body)
+    if command == "work-claim":
+        return service.claim_work(actor, body)
+    if command == "work-confirm":
+        return service.confirm_work(actor, body)
     return service.edit(actor, command, body, args.key)
 
 

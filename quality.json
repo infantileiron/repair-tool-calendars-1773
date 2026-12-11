@@ -97,6 +97,27 @@
       ]
     },
     {
+      "name": "催办工单与名册代次交接",
+      "paths": [
+        "app/work.py"
+      ],
+      "tests": [
+        "tests/test_work.py::WorkOrderTests.test_twenty_four_reminders_and_four_withdrawals_without_sharing_call_slots",
+        "tests/test_work.py::WorkOrderTests.test_roster_reissue_with_same_scope_keeps_every_reminder_open",
+        "tests/test_work.py::WorkOrderTests.test_reminders_close_once_stations_are_formally_registered",
+        "tests/test_work.py::WorkOrderTests.test_six_phone_change_letters_follow_the_roster_version_on_the_checklist",
+        "tests/test_work.py::WorkOrderTests.test_manual_callback_confirms_a_change_letter_before_cutover",
+        "tests/test_work.py::WorkOrderTests.test_eight_workers_claim_six_per_page_without_duplicate_phones",
+        "tests/test_work.py::WorkOrderTests.test_uncontested_page_wait_stays_under_120_milliseconds",
+        "tests/test_work.py::WorkOrderTests.test_page_replay_after_interruption_returns_the_same_assignment",
+        "tests/test_work.py::WorkOrderTests.test_page_token_cannot_be_stolen_by_another_worker",
+        "tests/test_work.py::WorkOrderTests.test_applications_arriving_after_open_are_left_for_the_next_shift",
+        "tests/test_work.py::WorkOrderTests.test_late_withdrawal_records_tombstone_and_releases_its_reminder",
+        "tests/test_entry_points.py::HttpTests.test_work_order_lifecycle_over_http_is_roster_versioned",
+        "tests/test_entry_points.py::CliTests.test_cli_work_commands_round_trip"
+      ]
+    },
+    {
       "name": "领域检索与履约",
       "paths": [
         "app/service.py",
@@ -155,6 +176,26 @@
     {
       "risk": "游标翻页期间的新变化打乱当前批次复核",
       "test": "tests/test_deltas.py::DeltaTests.test_page_bounds_do_not_move_with_new_writes"
+    },
+    {
+      "risk": "名册重发被误当成入册，未收录站点的催办待办被清零",
+      "test": "tests/test_work.py::WorkOrderTests.test_roster_reissue_with_same_scope_keeps_every_reminder_open"
+    },
+    {
+      "risk": "撤件申请占用催办名额或撤回后仍被派电话",
+      "test": "tests/test_work.py::WorkOrderTests.test_twenty_four_reminders_and_four_withdrawals_without_sharing_call_slots"
+    },
+    {
+      "risk": "换号函状态与交班所依据的名册代次不一致",
+      "test": "tests/test_work.py::WorkOrderTests.test_six_phone_change_letters_follow_the_roster_version_on_the_checklist"
+    },
+    {
+      "risk": "并发领单或翻页中断恢复导致同一电话重复派发",
+      "test": "tests/test_work.py::WorkOrderTests.test_page_replay_after_interruption_returns_the_same_assignment"
+    },
+    {
+      "risk": "开单后到达的新申请混入当班清单",
+      "test": "tests/test_work.py::WorkOrderTests.test_applications_arriving_after_open_are_left_for_the_next_shift"
     }
   ]
 }

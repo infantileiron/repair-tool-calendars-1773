@@ -1,4 +1,4 @@
-VERSION = 1
+VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -79,4 +79,38 @@ CREATE TABLE IF NOT EXISTS responses (
 CREATE INDEX IF NOT EXISTS changes_by_document ON changes(document_id, change_no DESC);
 CREATE INDEX IF NOT EXISTS impression_actor ON impressions(actor, generation);
 CREATE INDEX IF NOT EXISTS journal_generation ON journal(generation, event DESC);
+CREATE TABLE IF NOT EXISTS work_orders (
+    order_id TEXT PRIMARY KEY,
+    opened_change INTEGER NOT NULL CHECK(opened_change >= 0),
+    roster_generation INTEGER NOT NULL CHECK(roster_generation >= 0),
+    opened_by TEXT NOT NULL,
+    opened_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS work_items (
+    order_id TEXT NOT NULL REFERENCES work_orders(order_id),
+    document_id TEXT NOT NULL,
+    item_type TEXT NOT NULL CHECK(item_type IN ('reminder','verification','withdrawal')),
+    change_no INTEGER NOT NULL,
+    sequence INTEGER NOT NULL,
+    PRIMARY KEY (order_id, document_id)
+);
+CREATE TABLE IF NOT EXISTS work_claims (
+    order_id TEXT NOT NULL REFERENCES work_orders(order_id),
+    document_id TEXT NOT NULL,
+    worker TEXT NOT NULL,
+    page_token TEXT NOT NULL,
+    claimed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (order_id, document_id),
+    FOREIGN KEY (order_id, document_id) REFERENCES work_items(order_id, document_id)
+);
+CREATE INDEX IF NOT EXISTS work_claim_pages ON work_claims(order_id, page_token);
+CREATE TABLE IF NOT EXISTS work_results (
+    order_id TEXT NOT NULL REFERENCES work_orders(order_id),
+    document_id TEXT NOT NULL,
+    outcome TEXT NOT NULL CHECK(outcome IN ('confirmed','registered','withdrawn','cleared')),
+    actor TEXT NOT NULL,
+    recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (order_id, document_id),
+    FOREIGN KEY (order_id, document_id) REFERENCES work_items(order_id, document_id)
+);
 """
